@@ -265,6 +265,11 @@
                         <div id="expired-warning-active" class="hidden mt-1 bg-red-50 border border-red-200 rounded-lg p-3 text-center">
                             <p class="text-red-600 font-bold text-sm">(segera kembalikan ke tempat mengambil)</p>
                         </div>
+                        
+                        <!-- Tombol Kembalikan Sepeda -->
+                        <button onclick="showModal('modal-return-confirm')" class="w-full mt-2 bg-red-500 hover:bg-red-600 text-white font-bold py-4 rounded-xl shadow-md active:scale-95 transition-all flex justify-center items-center gap-2">
+                            <i class="fas fa-undo-alt"></i> Kembalikan Sepeda
+                        </button>
                     </div>
 
                     <!-- Area Kosong (Tampil jika tidak minjam) -->
@@ -441,6 +446,19 @@
                     <div id="modal-actions-success" class="hidden">
                         <button onclick="finishPinjam()" class="w-full bg-green-500 text-white font-bold py-3 rounded-lg shadow-sm active:scale-95 transition-transform text-sm">Kembali Ke HomePage</button>
                     </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- MODAL: Kembalikan Sepeda -->
+        <div id="modal-return-confirm" class="modal-overlay">
+            <div class="bg-white rounded-2xl p-6 w-[80%] max-w-[280px] flex flex-col items-center shadow-2xl transform scale-95 transition-transform">
+                <i class="fas fa-shield-alt text-4xl mb-3 text-blue-800"></i>
+                <h3 class="font-bold text-lg mb-2 text-gray-800 text-center">Kembalikan Sepeda?</h3>
+                <p class="text-[11px] text-gray-500 text-center mb-6">Pastikan Anda telah mengunci sepeda di area halte E-Bike kampus yang telah ditentukan.</p>
+                <div class="flex justify-between w-full gap-3">
+                    <button onclick="closeModal('modal-return-confirm')" class="flex-1 bg-gray-200 text-gray-800 py-2.5 rounded-lg font-bold shadow-sm active:scale-95 transition-transform text-sm">Batal</button>
+                    <button onclick="processReturn()" class="flex-1 bg-blue-800 text-white py-2.5 rounded-lg font-bold shadow-sm active:scale-95 transition-transform text-sm">Kembalikan</button>
                 </div>
             </div>
         </div>
@@ -950,6 +968,42 @@
             const statusProfile = document.getElementById('profile-status');
             statusProfile.innerText = "TIDAK AKTIF (Waktu Habis)";
             statusProfile.className = "text-xs font-bold text-red-500";
+        }
+
+        function processReturn() {
+            closeModal('modal-return-confirm');
+            
+            // 1. Hentikan Timer
+            if(state.timerInterval) clearInterval(state.timerInterval);
+            
+            // 2. Dapatkan tanggal hari ini (Contoh: 17 Juli 2026)
+            const months = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+            const d = new Date();
+            const dateString = `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`;
+            
+            // 3. Tambahkan ke riwayat sebagai "Selesai" (Taruh di urutan paling atas/awal)
+            state.history.unshift({ 
+                bike: "Sepeda Listrik A11", 
+                date: dateString, 
+                status: "Selesai" 
+            });
+            
+            // 4. Kembalikan state ke tidak meminjam
+            state.isBorrowing = false;
+            state.timeRemaining = 0;
+            
+            // Reset UI warning jika sebelumnya sempat kedaluwarsa
+            document.getElementById('expired-warning-home').classList.add('hidden');
+            document.getElementById('expired-warning-active').classList.add('hidden');
+            document.getElementById('home-active-timer').classList.replace('text-red-600', 'text-green-500');
+            document.getElementById('huge-active-timer').classList.replace('text-red-600', 'text-green-500');
+            
+            // 5. Update seluruh UI secara sinkron (Status, Profil Total Pinjam, Riwayat)
+            updateBorrowStatusUI();
+            updateUserInfoUI(); 
+            
+            // 6. Arahkan otomatis ke halaman riwayat agar user merasa lega dan melihat sukses dikembalikan
+            navigate('history');
         }
 
         // --- FUNGSI MODAL & LOGOUT ---
