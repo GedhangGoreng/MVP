@@ -1,0 +1,994 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>E-Bike UIN App</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #e5e7eb; /* Latar belakang abu-abu untuk desktop */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+        
+        /* Kontainer utama (Membentuk layar Mobile Portrait) */
+        #app-container {
+            width: 100%;
+            max-width: 480px; /* Batas maksimal lebar ala HP */
+            height: 100dvh;
+            background-color: #f4f6f9;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+        }
+
+        /* Menyembunyikan scrollbar tapi tetap bisa di-scroll */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* Warna Custom UIN */
+        .text-uin-navy { color: #1e3a8a; }
+        .bg-uin-navy { background-color: #1e3a8a; }
+        
+        /* Animasi Transisi Halaman */
+        .page {
+            display: none;
+            flex-direction: column;
+            width: 100%;
+            min-height: 100%;
+            padding-bottom: 2rem;
+            animation: fadeIn 0.3s ease-in-out;
+        }
+        .page.active {
+            display: flex;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Styling Modal */
+        .modal-overlay {
+            display: none;
+            position: absolute;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 100;
+            justify-content: center;
+            align-items: center;
+            padding: 1rem;
+        }
+        .modal-overlay.active {
+            display: flex;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="app-container">
+        <div id="page-login" class="page active bg-[#f4f6f9] relative z-50 overflow-y-auto">
+            <div class="p-6 pt-16 flex-1 flex flex-col items-center">
+                <!-- Wrapper Form Login -->
+                <div class="w-full max-w-sm">
+                    <div class="bg-white rounded-t-xl w-full p-6 text-center border-b border-gray-100 flex flex-col items-center shadow-sm">
+                        <!-- Ganti URL gambar di bawah dengan Logo UIN kamu -->
+                        <div class="w-24 h-24 relative overflow-hidden mb-2">
+                             <img src="https://placehold.co/150x150/ffffff/1e3a8a?text=Logo+UIN" id="logo-uin" class="w-full h-full object-contain rounded-full border-2 border-gray-100" alt="Logo UIN">
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-b-xl w-full p-6 shadow-md">
+                        <h1 class="text-2xl font-bold text-center mb-2 text-gray-800">SSO UIN JAKARTA</h1>
+                        <p class="text-[11px] text-center text-gray-500 mb-8 px-2 leading-relaxed">Selamat Datang di SSO UIN Jakarta, Silakan Sign-in menggunakan akun (Single Sign-On) UIN Jakarta</p>
+                        
+                        <!-- Form Login (Bisa dienter karena pakai tag form dan type submit) -->
+                        <form id="login-form" onsubmit="handleLogin(event)">
+                            <div class="mb-5">
+                                <label class="block text-xs font-semibold text-gray-600 mb-1">Username or NIM or email (@uinjkt.ac.id)</label>
+                                <input type="text" id="login-input" required class="w-full border-b border-gray-400 py-2 focus:outline-none focus:border-blue-800 text-sm bg-transparent transition-colors">
+                            </div>
+                            <div class="mb-5 relative">
+                                <label class="block text-xs font-semibold text-gray-600 mb-1">Password</label>
+                                <input type="password" id="login-pass" class="w-full border-b border-gray-400 py-2 focus:outline-none focus:border-blue-800 text-sm bg-transparent transition-colors pr-12">
+                                <button type="button" class="absolute right-0 bottom-2 text-xs text-blue-800 font-bold cursor-pointer z-10" onclick="togglePassword()">Show</button>
+                            </div>
+                            
+                            <div class="flex justify-start mb-8">
+                                <a href="#" onclick="event.preventDefault(); showModal('modal-forgot-password');" class="text-[11px] text-blue-800 font-semibold hover:underline">Forgot Password?</a>
+                            </div>
+                            
+                            <button type="submit" class="w-full bg-[#273385] text-white py-3.5 rounded-lg font-bold text-sm hover:bg-blue-900 transition shadow-lg active:scale-95">Sign In</button>
+                        </form>
+                        
+                        <div class="mt-8 text-center text-[10px] text-gray-400">
+                            Panduan dan pertanyaan umum tersedia pada<br>
+                            <a href="#" onclick="event.preventDefault(); showModal('modal-faq');" class="text-gray-700 font-bold mt-1 text-[11px] inline-block hover:underline">FAQ</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- BUNGKUSAN UTAMA APLIKASI (Setelah Login) -->
+        <div id="main-app" class="hidden flex-col h-full relative">
+            
+            <!-- HEADER PROFIL BIRU (Muncul di Home & Aktif) -->
+            <div id="top-header" class="bg-uin-navy text-white rounded-b-[2rem] pt-12 pb-8 px-6 shadow-md shrink-0 relative z-10 transition-all">
+                <div class="flex justify-between items-center">
+                    <div>
+                        <h2 class="text-2xl font-bold mb-1">Halo!</h2>
+                        <!-- Nama Ditetapkan: Prabowsky El Embegieh -->
+                        <h3 class="font-semibold text-lg" id="header-name">Prabowsky El Embegieh</h3>
+                        <p class="text-[11px] text-gray-200 mt-1 flex items-center">
+                            <span id="header-nim">12409011050002</span> 
+                            <span class="mx-1.5 w-1 h-1 bg-white rounded-full"></span> 
+                            <span id="header-major">Teknik Informatika</span>
+                        </p>
+                    </div>
+                    <!-- Foto Profil Dummy -->
+                    <div class="w-16 h-16 rounded-full bg-red-500 overflow-hidden border-2 border-white shadow-sm flex-shrink-0">
+                        <img src="https://placehold.co/100x100/dc2626/ffffff?text=P" alt="Profile" class="w-full h-full object-cover">
+                    </div>
+                </div>
+            </div>
+
+            <!-- AREA KONTEN (Bisa di-scroll, di atas navbar bawah) -->
+            <div class="flex-1 overflow-y-auto no-scrollbar pb-24 relative z-0">
+                
+                <div id="page-home" class="page p-5">
+                    <!-- Status Card -->
+                    <div class="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 mb-6 relative -mt-4 z-20" id="home-status-card">
+                        <div class="flex justify-between items-center mb-4">
+                            <span class="font-bold text-gray-700 text-sm">Status Peminjaman</span>
+                            <span class="bg-gray-600 text-white text-[10px] px-3 py-1 rounded-full font-semibold" id="home-status-badge">Tidak Aktif</span>
+                        </div>
+                        
+                        <!-- Konten Tidak Aktif -->
+                        <div class="text-center py-4" id="home-status-inactive">
+                            <p class="text-gray-400 font-medium text-sm">Anda Belum Meminjam Sepeda Saat Ini</p>
+                        </div>
+                        
+                        <!-- Konten Aktif (Hidden by default) -->
+                        <div class="hidden justify-between items-center py-2" id="home-status-active">
+                            <span class="font-bold text-gray-800 text-base">Sepeda Listrik A11</span>
+                            <span class="font-bold text-green-500 text-xl font-mono" id="home-active-timer">0:30:00</span>
+                        </div>
+                        
+                        <!-- Pesan Waktu Habis -->
+                        <div id="expired-warning-home" class="hidden mt-3 bg-red-50 border border-red-200 rounded-lg p-3 text-center">
+                            <p class="text-red-600 font-bold text-xs">(segera kembalikan ke tempat mengambil)</p>
+                        </div>
+                    </div>
+
+                    <!-- Sepeda Tersedia (Selalu Muncul) -->
+                    <div id="available-bikes-section">
+                        <div class="bg-white rounded-xl py-3 px-4 shadow-sm border border-gray-100 mb-3">
+                            <h3 class="font-bold text-gray-800 text-sm">Sepeda Tersedia</h3>
+                        </div>
+                        <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-2 flex flex-col gap-2">
+                            <!-- List Item -->
+                            <div class="flex justify-between items-center p-3 border-b border-gray-50 last:border-0">
+                                <span class="font-semibold text-gray-700 text-sm">Sepeda Listrik A11</span>
+                                <span class="bg-green-100 text-green-700 text-[10px] px-3 py-1 rounded-full font-bold">Tersedia</span>
+                            </div>
+                            <div class="flex justify-between items-center p-3 border-b border-gray-50 last:border-0">
+                                <span class="font-semibold text-gray-700 text-sm">Sepeda Listrik A12</span>
+                                <span class="bg-green-100 text-green-700 text-[10px] px-3 py-1 rounded-full font-bold">Tersedia</span>
+                            </div>
+                            <div class="flex justify-between items-center p-3 border-b border-gray-50 last:border-0">
+                                <span class="font-semibold text-gray-700 text-sm">Sepeda Listrik A13</span>
+                                <span class="bg-green-100 text-green-700 text-[10px] px-3 py-1 rounded-full font-bold">Tersedia</span>
+                            </div>
+                            <div class="flex justify-between items-center p-3 border-b border-gray-50 last:border-0">
+                                <span class="font-semibold text-gray-700 text-sm">Sepeda Listrik A14</span>
+                                <span class="bg-green-100 text-green-700 text-[10px] px-3 py-1 rounded-full font-bold">Tersedia</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="page-active" class="page p-5 pt-8">
+                    <h2 class="font-bold text-xl text-gray-800 mb-6">Peminjaman Aktif</h2>
+                    
+                    <!-- Area Map (Tampil jika minjam) -->
+                    <div id="active-map-area" class="hidden flex-col gap-6">
+                        <!-- Kontainer Peta (Mendukung Dummy Interaktif & Google Maps API) -->
+                        <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden relative" id="map-container">
+                            
+                            <!-- MODE 1: DUMMY GAMBAR INTERAKTIF (Bisa Digeser & Di-Zoom) -->
+                            <!-- touch-none mencegah browser ngescroll layar saat menggeser peta di HP -->
+                            <div id="dummy-map-mode" class="w-full h-72 relative overflow-hidden bg-gray-200 cursor-move touch-none">
+                                
+                                <!-- Konten yang bereaksi terhadap Geser dan Zoom -->
+                                <div id="dummy-map-content" class="w-full h-full relative transition-transform duration-75 ease-out origin-center">
+                                    <!-- Ganti URL ini dengan link gambar petamu (usahakan resolusi lumayan besar agar bagus di zoom) -->
+                                    <img src="https://placehold.co/800x600/e2e8f0/64748b?text=Peta+Kampus+UIN+(Zoom+%26+Geser)" class="w-full h-full object-cover pointer-events-none" alt="Map Dummy">
+                                    
+                                    <!-- Marker Titik Sepeda -->
+                                    <div class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 flex flex-col items-center pointer-events-none drop-shadow-md">
+                                        <div class="w-4 h-4 bg-blue-600 rounded-full border-2 border-white shadow-sm animate-pulse"></div>
+                                        <span class="mt-1 bg-white px-2 py-0.5 rounded text-[9px] font-bold shadow-sm text-gray-800">A11</span>
+                                    </div>
+                                </div>
+                                
+                                <!-- Tombol Zoom (Overlay) -->
+                                <div class="absolute bottom-3 right-3 flex flex-col gap-2 z-20">
+                                    <button type="button" onclick="zoomMap(0.3)" class="w-9 h-9 bg-white/90 backdrop-blur rounded-lg shadow-md text-gray-800 font-bold text-xl flex items-center justify-center hover:bg-white active:scale-90 transition-all">+</button>
+                                    <button type="button" onclick="zoomMap(-0.3)" class="w-9 h-9 bg-white/90 backdrop-blur rounded-lg shadow-md text-gray-800 font-bold text-xl flex items-center justify-center hover:bg-white active:scale-90 transition-all">-</button>
+                                </div>
+                            </div>
+
+                            <!-- MODE 2: GOOGLE MAPS API (Tersembunyi secara default) -->
+                            <!-- Jika fitur API dinyalakan, Mode 1 akan hilang dan ganti dengan ini -->
+                            <div id="google-map-mode" class="w-full h-72 hidden">
+                                <div id="gmap-canvas" class="w-full h-full bg-gray-200 flex items-center justify-center text-center p-4">
+                                    <p class="text-xs text-gray-500 font-medium">Memuat Google Maps API...<br>(Pastikan API Key sudah disisipkan)</p>
+                                </div>
+                            </div>
+
+                        </div>
+                        
+                        <!-- Timer Raksasa -->
+                        <div class="bg-white rounded-2xl py-6 px-4 shadow-sm border border-gray-100 flex justify-center items-center">
+                            <span class="font-bold text-green-500 text-6xl font-mono" id="huge-active-timer">0:30:00</span>
+                        </div>
+                        <!-- Pesan Waktu Habis Aktif -->
+                        <div id="expired-warning-active" class="hidden mt-1 bg-red-50 border border-red-200 rounded-lg p-3 text-center">
+                            <p class="text-red-600 font-bold text-sm">(segera kembalikan ke tempat mengambil)</p>
+                        </div>
+                    </div>
+
+                    <!-- Area Kosong (Tampil jika tidak minjam) -->
+                    <div id="active-empty-area" class="flex flex-col items-center justify-center py-20 text-center">
+                        <i class="fas fa-bicycle text-4xl text-gray-300 mb-4"></i>
+                        <p class="text-gray-500 font-medium">Belum ada peminjaman sepeda yang aktif saat ini.</p>
+                    </div>
+                </div>
+
+                <div id="page-scan" class="page bg-white p-5 h-full relative">
+                    <!-- HEADER KHUSUS HALAMAN SCAN (Ada tombol back) -->
+                    <div class="flex items-center mb-8 pt-4">
+                        <button onclick="navigate('home')" class="text-xl text-gray-800 hover:text-gray-600 transition-colors cursor-pointer mr-3">
+                            <i class="fas fa-chevron-left"></i>
+                        </button>
+                        <h2 class="font-bold text-lg text-gray-800">Scan QR Code Sepeda</h2>
+                    </div>
+
+                    <div class="flex flex-col items-center justify-center flex-1 pb-10">
+                        <!-- Camera Viewfinder Dummy -->
+                        <div class="w-full aspect-square max-w-[280px] bg-gray-800 rounded-2xl relative shadow-inner flex items-center justify-center mb-6">
+                            <!-- Corner markers -->
+                            <div class="absolute top-4 left-4 w-6 h-6 border-t-4 border-l-4 border-yellow-400"></div>
+                            <div class="absolute top-4 right-4 w-6 h-6 border-t-4 border-r-4 border-yellow-400"></div>
+                            <div class="absolute bottom-4 left-4 w-6 h-6 border-b-4 border-l-4 border-yellow-400"></div>
+                            <div class="absolute bottom-4 right-4 w-6 h-6 border-b-4 border-r-4 border-yellow-400"></div>
+                            <i class="fas fa-qrcode text-5xl text-gray-500 opacity-50"></i>
+                        </div>
+
+                        <!-- Controls -->
+                        <div class="flex w-full max-w-[280px] justify-between items-center gap-4">
+                            <!-- Flashlight toggle -->
+                            <button class="w-14 h-14 bg-gray-200 rounded-full flex items-center justify-center text-gray-600 text-xl shadow-sm active:scale-95 transition-transform">
+                                <i class="fas fa-lightbulb"></i>
+                            </button>
+                            <!-- Scan action -->
+                            <button onclick="handleScanButton()" class="flex-1 bg-yellow-400 text-gray-900 font-bold py-4 rounded-xl shadow-md active:scale-95 transition-transform">
+                                Scan
+                            </button>
+                        </div>
+                        
+                        <!-- Peringatan Jika Sudah Pinjam -->
+                        <p id="scan-error-msg" class="text-red-500 text-xs font-bold mt-4 hidden">Anda Sudah Meminjam Sepeda Saat Ini</p>
+                    </div>
+                </div>
+
+                <div id="page-history" class="page p-5 pt-8">
+                    <div class="bg-white rounded-xl py-3 px-4 shadow-sm border border-gray-100 mb-4">
+                        <h3 class="font-bold text-gray-800 text-sm">Riwayat Pinjaman</h3>
+                    </div>
+                    
+                    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-2 flex flex-col gap-2" id="history-list">
+                        <!-- Item List akan diisi via JS (termasuk normal & anomali) -->
+                    </div>
+                </div>
+
+                <div id="page-profile" class="page p-5 pt-10">
+                    <div class="flex flex-col items-center mb-8">
+                        <div class="w-24 h-24 rounded-full bg-red-500 overflow-hidden border-4 border-white shadow-md mb-4">
+                            <img src="https://placehold.co/200x200/dc2626/ffffff?text=P" alt="Profile Large" class="w-full h-full object-cover">
+                        </div>
+                        <h2 class="text-xl font-bold text-gray-800 text-center" id="profile-name">Prabowsky El Embegieh</h2>
+                        <p class="text-gray-500 text-sm font-medium mt-1" id="profile-nim-header">12409011050002</p>
+                    </div>
+
+                    <div class="bg-white rounded-xl p-5 shadow-sm border border-gray-100 mb-8">
+                        <!-- Profil Details -->
+                        <div class="flex justify-between items-center py-3 border-b border-gray-100">
+                            <span class="text-xs font-medium text-gray-400">Email</span>
+                            <span class="text-xs font-semibold text-gray-800" id="profile-email">prabowsky@...</span>
+                        </div>
+                        <div class="flex justify-between items-center py-3 border-b border-gray-100">
+                            <span class="text-xs font-medium text-gray-400">Angkatan</span>
+                            <span class="text-xs font-semibold text-gray-800" id="profile-angkatan">24</span>
+                        </div>
+                        <div class="flex justify-between items-center py-3 border-b border-gray-100">
+                            <span class="text-xs font-medium text-gray-400">Total Pinjaman</span>
+                            <span class="text-xs font-semibold text-gray-800" id="profile-total">0</span>
+                        </div>
+                        <div class="flex justify-between items-center py-3">
+                            <span class="text-xs font-medium text-gray-400">Status</span>
+                            <span class="text-xs font-bold text-gray-400" id="profile-status">Tidak Aktif</span>
+                        </div>
+                    </div>
+
+                    <div class="px-4">
+                        <button onclick="showModal('modal-logout')" class="w-full bg-red-500 text-white font-bold py-3.5 rounded-xl shadow-md active:scale-95 transition-transform">
+                            Log Out
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- BOTTOM NAVIGATION -->
+            <div id="bottom-nav" class="absolute bottom-0 w-full bg-white h-20 shadow-[0_-4px_15px_rgba(0,0,0,0.05)] rounded-t-3xl flex justify-between px-6 items-center z-40">
+                
+                <!-- Home -->
+                <button onclick="navigate('home')" class="nav-btn flex flex-col items-center gap-1 w-14" data-target="home">
+                    <i class="fas fa-home text-2xl text-gray-400 transition-colors"></i>
+                    <span class="text-[9px] font-semibold text-gray-400 transition-colors">Home</span>
+                </button>
+                
+                <!-- Aktif -->
+                <button onclick="navigate('active')" class="nav-btn flex flex-col items-center gap-1 w-14 mr-6" data-target="active">
+                    <i class="fas fa-bicycle text-2xl text-gray-400 transition-colors"></i>
+                    <span class="text-[9px] font-semibold text-gray-400 transition-colors">Aktif</span>
+                </button>
+                
+                <!-- Center Floating QR Button (Buka menu Scan) -->
+                <button onclick="navigate('scan')" class="absolute left-1/2 -translate-x-1/2 -top-6 w-16 h-16 bg-yellow-400 rounded-full flex items-center justify-center shadow-lg border-4 border-[#f4f6f9] active:scale-95 transition-transform z-50">
+                    <i class="fas fa-qrcode text-2xl text-gray-900"></i>
+                </button>
+                
+                <!-- Riwayat -->
+                <button onclick="navigate('history')" class="nav-btn flex flex-col items-center gap-1 w-14 ml-6" data-target="history">
+                    <i class="fas fa-clipboard-list text-2xl text-gray-400 transition-colors"></i>
+                    <span class="text-[9px] font-semibold text-gray-400 transition-colors">Riwayat</span>
+                </button>
+                
+                <!-- Akun -->
+                <button onclick="navigate('profile')" class="nav-btn flex flex-col items-center gap-1 w-14" data-target="profile">
+                    <i class="far fa-user text-2xl text-gray-400 transition-colors"></i>
+                    <span class="text-[9px] font-semibold text-gray-400 transition-colors">Akun</span>
+                </button>
+            </div>
+            
+        </div>
+
+        <!-- MODAL: Scan Berhasil (Konfirmasi Pinjam) -->
+        <div id="modal-scan-confirm" class="modal-overlay">
+            <div class="bg-gray-100 rounded-2xl w-[90%] max-w-sm overflow-hidden shadow-2xl transform scale-95 transition-transform">
+                <div class="bg-white p-6 relative">
+                    <h3 class="text-center font-bold text-gray-800 text-lg mb-6">Sepeda Listrik A11</h3>
+                    
+                    <div class="space-y-3 mb-6">
+                        <div class="flex justify-between items-center border-b border-gray-100 pb-2">
+                            <span class="text-xs text-gray-500">Peminjam</span>
+                            <span class="text-xs font-bold text-gray-800" id="modal-name">Prabowsky El Embegieh</span>
+                        </div>
+                        <div class="flex justify-between items-center border-b border-gray-100 pb-2">
+                            <span class="text-xs text-gray-500">NIM</span>
+                            <span class="text-xs font-bold text-gray-800" id="modal-nim">12409011050002</span>
+                        </div>
+                        <div class="flex justify-between items-center border-b border-gray-100 pb-2">
+                            <span class="text-xs text-gray-500">Waktu</span>
+                            <span class="text-xs font-bold text-gray-800">90 Menit</span>
+                        </div>
+                    </div>
+
+                    <div class="mb-6">
+                        <p class="text-xs font-bold text-gray-700 mb-2">Kode Kunci</p>
+                        <!-- Box Kode (Awalnya kosong) -->
+                        <div id="kode-kunci-box" class="w-full h-12 bg-yellow-400 rounded-lg flex items-center justify-center shadow-inner">
+                            <span id="kode-kunci-text" class="font-mono font-bold text-xl text-gray-900 hidden">24X-Y65-ABC</span>
+                        </div>
+                    </div>
+
+                    <!-- Tombol Aksi -->
+                    <div id="modal-actions-initial" class="flex gap-3">
+                        <button onclick="closeModal('modal-scan-confirm')" class="flex-1 bg-red-500 text-white font-bold py-3 rounded-lg shadow-sm active:scale-95 transition-transform text-sm">Batal</button>
+                        <button onclick="processPinjam()" class="flex-1 bg-green-500 text-white font-bold py-3 rounded-lg shadow-sm active:scale-95 transition-transform text-sm">Pinjam</button>
+                    </div>
+
+                    <div id="modal-actions-success" class="hidden">
+                        <button onclick="finishPinjam()" class="w-full bg-green-500 text-white font-bold py-3 rounded-lg shadow-sm active:scale-95 transition-transform text-sm">Kembali Ke HomePage</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- MODAL: Logout -->
+        <div id="modal-logout" class="modal-overlay">
+            <div class="bg-white rounded-2xl p-6 w-[80%] max-w-[280px] flex flex-col items-center shadow-2xl transform scale-95 transition-transform">
+                <i class="fas fa-exclamation-triangle text-4xl mb-3 text-gray-800"></i>
+                <h3 class="font-bold text-lg mb-6 text-gray-800">Yakin Log Out?</h3>
+                <div class="flex justify-between w-full gap-3">
+                    <button onclick="handleLogout()" class="flex-1 bg-red-500 text-white py-2.5 rounded-lg font-bold shadow-sm active:scale-95 transition-transform text-sm">Log Out</button>
+                    <button onclick="closeModal('modal-logout')" class="flex-1 bg-green-500 text-white py-2.5 rounded-lg font-bold shadow-sm active:scale-95 transition-transform text-sm">Batal</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- MODAL: Forgot Password -->
+        <div id="modal-forgot-password" class="modal-overlay">
+            <div class="bg-white rounded-2xl p-6 w-[90%] max-w-[320px] flex flex-col shadow-2xl transform scale-95 transition-transform">
+                <!-- Form Input Lupa Password -->
+                <div id="forgot-form-view">
+                    <h3 class="font-bold text-lg mb-2 text-gray-800 text-center">Lupa Password?</h3>
+                    <p class="text-xs text-gray-500 text-center mb-5">Masukkan Username, NIM, atau Email Anda yang terdaftar pada SSO.</p>
+                    
+                    <input type="text" placeholder="Masukkan Email/NIM" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-800 mb-5">
+                    
+                    <div class="flex justify-between w-full gap-3">
+                        <button onclick="closeForgotModal()" class="flex-1 bg-gray-200 text-gray-800 py-2.5 rounded-lg font-bold shadow-sm active:scale-95 transition-transform text-sm">Batal</button>
+                        <button onclick="handleSendReset()" class="flex-1 bg-[#273385] text-white py-2.5 rounded-lg font-bold shadow-sm active:scale-95 transition-transform text-sm">Kirim Link</button>
+                    </div>
+                </div>
+
+                <!-- Tampilan Sukses Kirim Link -->
+                <div id="forgot-success-view" class="hidden flex flex-col items-center py-4">
+                    <i class="fas fa-check-circle text-5xl mb-4 text-green-500"></i>
+                    <h3 class="font-bold text-lg mb-2 text-gray-800 text-center">Link Terkirim!</h3>
+                    <p class="text-xs text-gray-500 text-center mb-6">Silakan periksa kotak masuk email universitas Anda untuk mereset password.</p>
+                    <button onclick="closeForgotModal()" class="w-full bg-[#273385] text-white py-2.5 rounded-lg font-bold shadow-sm active:scale-95 transition-transform text-sm">Kembali ke Login</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- MODAL: FAQ -->
+        <div id="modal-faq" class="modal-overlay">
+            <div class="bg-white rounded-2xl p-6 w-[90%] max-w-[320px] max-h-[80%] flex flex-col shadow-2xl transform scale-95 transition-transform">
+                <h3 class="font-bold text-lg mb-4 text-[#273385] text-center border-b border-gray-100 pb-3">FAQ E-Bike UIN</h3>
+                
+                <!-- Konten FAQ Scrollable -->
+                <div class="overflow-y-auto no-scrollbar flex-1 mb-5 flex flex-col gap-4">
+                    <div>
+                        <h4 class="text-sm font-bold text-gray-800 mb-1">1. Bagaimana cara meminjam E-Bike?</h4>
+                        <p class="text-xs text-gray-600 leading-relaxed">Pilih menu "QR Scan" berbentuk lingkaran kuning, lalu arahkan kamera ke barcode pada sepeda listrik.</p>
+                    </div>
+                    <div>
+                        <h4 class="text-sm font-bold text-gray-800 mb-1">2. Berapa lama maksimal peminjaman?</h4>
+                        <p class="text-xs text-gray-600 leading-relaxed">Maksimal peminjaman adalah 30 Menit. Setelah itu, timer akan menjadi merah dan Anda diwajibkan untuk mengembalikannya.</p>
+                    </div>
+                    <div>
+                        <h4 class="text-sm font-bold text-gray-800 mb-1">3. Di mana sepeda bisa dikembalikan?</h4>
+                        <p class="text-xs text-gray-600 leading-relaxed">Anda dapat mengembalikan sepeda di area halte kampus UIN Jakarta yang telah disediakan.</p>
+                    </div>
+                    <div>
+                        <h4 class="text-sm font-bold text-gray-800 mb-1">4. Ada kendala teknis?</h4>
+                        <p class="text-xs text-gray-600 leading-relaxed">Silakan lapor kepada satpam terdekat atau hubungi pusat bantuan via layanan kampus.</p>
+                    </div>
+                </div>
+
+                <button onclick="closeModal('modal-faq')" class="w-full bg-gray-200 text-gray-800 py-3 rounded-lg font-bold shadow-sm active:scale-95 transition-transform text-sm">Tutup</button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // --- KONFIGURASI APLIKASI (Bisa kamu atur) ---
+        const appConfig = {
+            useGoogleMapsAPI: false // UBAH KE TRUE: Jika kamu menyisipkan skrip asli Google Maps API
+        };
+
+        // --- STATE APLIKASI ---
+        const state = {
+            user: {
+                name: "Prabowsky El Embegieh", // Tetap
+                nim: "", // Dinamis
+                email: "", // Dinamis
+                major: "Teknik Informatika", // Tetap
+                year: "24" // Tetap
+            },
+            isBorrowing: false,
+            timeRemaining: 0, // Detik
+            timerInterval: null,
+            history: [
+                { bike: "Sepeda Listrik A11", date: "29 Juni 2026", status: "Tidak Kembali" },
+                { bike: "Sepeda Listrik A13", date: "1 Juni 2026", status: "Selesai" },
+                { bike: "Sepeda Listrik A10", date: "1 Maret 2026", status: "Selesai" },
+                { bike: "Sepeda Listrik A14", date: "10 Maret 2026", status: "Selesai" }
+            ],
+            currentPage: 'login'
+        };
+
+        // --- VARIABEL & FUNGSI UNTUK PETA DUMMY INTERAKTIF ---
+        let mapScale = 1;
+        let mapPanX = 0;
+        let mapPanY = 0;
+        let isDraggingMap = false;
+        let mapStartX, mapStartY;
+
+        function setupInteractiveMap() {
+            // Logika Skenario API Asli
+            if(appConfig.useGoogleMapsAPI) {
+                document.getElementById('dummy-map-mode').classList.add('hidden');
+                document.getElementById('google-map-mode').classList.remove('hidden');
+                /* 
+                  Di sini kamu bisa panggil fungsi dari dokumentasi asli google maps:
+                  contoh: 
+                  const map = new google.maps.Map(document.getElementById("gmap-canvas"), { zoom: 15, center: {lat:-6.30, lng:106.75} }); 
+                */
+                return; // Keluar, jangan jalankan script interaktif dummy
+            }
+
+            // Logika Skenario Dummy Image (Bisa digeser)
+            const mapArea = document.getElementById('dummy-map-mode');
+            if(!mapArea) return;
+
+            // Reset Posisi ketika baru dipinjam
+            mapScale = 1; mapPanX = 0; mapPanY = 0;
+            applyMapTransform();
+
+            // Interaksi Layar Sentuh (Mobile Panning)
+            mapArea.addEventListener('touchstart', (e) => {
+                if(e.touches.length === 1) { // Hanya aktif jika 1 jari (menggeser)
+                    isDraggingMap = true;
+                    mapStartX = e.touches[0].clientX - mapPanX;
+                    mapStartY = e.touches[0].clientY - mapPanY;
+                }
+            }, {passive: true});
+
+            document.addEventListener('touchend', () => isDraggingMap = false);
+            
+            mapArea.addEventListener('touchmove', (e) => {
+                if (!isDraggingMap || e.touches.length !== 1) return;
+                mapPanX = e.touches[0].clientX - mapStartX;
+                mapPanY = e.touches[0].clientY - mapStartY;
+                applyMapTransform();
+            }, {passive: true});
+
+            // Interaksi Mouse (Desktop Panning)
+            mapArea.addEventListener('mousedown', (e) => {
+                isDraggingMap = true;
+                mapStartX = e.clientX - mapPanX;
+                mapStartY = e.clientY - mapPanY;
+                mapArea.style.cursor = 'grabbing';
+            });
+            document.addEventListener('mouseup', () => { 
+                isDraggingMap = false; 
+                mapArea.style.cursor = 'move';
+            });
+            mapArea.addEventListener('mousemove', (e) => {
+                if (!isDraggingMap) return;
+                mapPanX = e.clientX - mapStartX;
+                mapPanY = e.clientY - mapStartY;
+                applyMapTransform();
+            });
+        }
+
+        function zoomMap(delta) {
+            mapScale += delta;
+            
+            // Batas Minimum & Maksimum Zoom
+            if(mapScale < 1) mapScale = 1; // 100%
+            if(mapScale > 3.5) mapScale = 3.5; // 350%
+
+            // Jika zoom dikembalikan mentok ke 100%, posisikan peta kembali ke tengah
+            if(mapScale === 1) {
+                mapPanX = 0;
+                mapPanY = 0;
+            }
+            applyMapTransform();
+        }
+
+        function applyMapTransform() {
+            const content = document.getElementById('dummy-map-content');
+            if(content) {
+                content.style.transform = `translate(${mapPanX}px, ${mapPanY}px) scale(${mapScale})`;
+            }
+        }
+
+        // --- FUNGSI LOGIN & PARSING INPUT ---
+        function handleLogin(event) {
+            event.preventDefault(); // Mencegah reload halaman
+            const inputVal = document.getElementById('login-input').value.trim();
+            
+            // Set nama default awal
+            state.user.name = "Prabowsky El Embegieh";
+            
+            // Logika kondisi NIM vs Email vs Username
+            if (inputVal.includes('@')) {
+                // Kondisi 1: Pakai Email
+                state.user.email = inputVal;
+                state.user.nim = "12409011050002"; // Dummy nim
+            } else if (/^\d+$/.test(inputVal)) {
+                // Kondisi 1: Pakai NIM (hanya angka)
+                state.user.nim = inputVal;
+                state.user.email = "prabowsky_el24@mhs.ac.id"; // Dummy email
+            } else {
+                // Kondisi 2: Login Username biasa
+                state.user.nim = "12409011050002";
+                
+                // Jika input bukan email & bukan khusus angka, maka inputnya adalah NAMA
+                state.user.name = inputVal; 
+                
+                // Email disesuaikan dengan inputan nama (huruf kecil dan tanpa spasi)
+                let formatEmail = inputVal.toLowerCase().replace(/\s+/g, '');
+                state.user.email = formatEmail + "@mhs.ac.id";
+            }
+
+            // Render data ke UI
+            updateUserInfoUI();
+            
+            // Pindah halaman
+            document.getElementById('page-login').classList.remove('active');
+            document.getElementById('main-app').classList.remove('hidden');
+            document.getElementById('main-app').classList.add('flex');
+            navigate('home');
+        }
+
+        function togglePassword() {
+            const passInput = document.getElementById('login-pass');
+            if (passInput.type === 'password') {
+                passInput.type = 'text';
+            } else {
+                passInput.type = 'password';
+            }
+        }
+
+        // --- FUNGSI UPDATE UI ---
+        function updateUserInfoUI() {
+            // Header Top
+            document.getElementById('header-name').innerText = state.user.name;
+            document.getElementById('header-nim').innerText = state.user.nim;
+            
+            // Profil Page
+            document.getElementById('profile-name').innerText = state.user.name;
+            document.getElementById('profile-nim-header').innerText = state.user.nim;
+            document.getElementById('profile-email').innerText = state.user.email;
+            document.getElementById('profile-total').innerText = state.history.length;
+            
+            // Modal Konfirmasi Pinjam
+            document.getElementById('modal-name').innerText = state.user.name;
+            document.getElementById('modal-nim').innerText = state.user.nim;
+
+            renderHistory();
+            updateBorrowStatusUI();
+        }
+
+        function renderHistory() {
+            const listContainer = document.getElementById('history-list');
+            listContainer.innerHTML = ''; // Bersihkan
+
+            // Jika sedang pinjam, tambahkan status "Pinjam" di paling atas (opsional, sesuai desain hal 10)
+            if (state.isBorrowing && state.timeRemaining > 0) {
+                listContainer.innerHTML += `
+                    <div class="flex justify-between items-center p-3 border-b border-gray-50">
+                        <div>
+                            <p class="font-semibold text-gray-700 text-sm">Sepeda Listrik A11</p>
+                            <p class="text-[10px] text-gray-400">Hari ini</p>
+                        </div>
+                        <span class="bg-yellow-200 text-yellow-800 text-[10px] px-3 py-1 rounded-full font-bold">Pinjam</span>
+                    </div>
+                `;
+            }
+
+            state.history.forEach(item => {
+                let badge = '';
+                if (item.status === 'Selesai') {
+                    badge = `<span class="bg-green-100 text-green-700 text-[10px] px-3 py-1 rounded-full font-bold">Selesai</span>`;
+                } else {
+                    // Anomali: Tidak Kembali (Merah)
+                    badge = `<span class="bg-red-500 text-white text-[10px] px-3 py-1 rounded-full font-bold">Tidak Kembali</span>`;
+                }
+                
+                listContainer.innerHTML += `
+                    <div class="flex justify-between items-center p-3 border-b border-gray-50 last:border-0">
+                        <div>
+                            <p class="font-semibold text-gray-700 text-sm">${item.bike}</p>
+                            <p class="text-[10px] text-gray-400">${item.date}</p>
+                        </div>
+                        ${badge}
+                    </div>
+                `;
+            });
+        }
+
+        function updateBorrowStatusUI() {
+            const statusProfile = document.getElementById('profile-status');
+            
+            // Komponen Halaman Home
+            const homeBadge = document.getElementById('home-status-badge');
+            const homeInactive = document.getElementById('home-status-inactive');
+            const homeActive = document.getElementById('home-status-active');
+            
+            // Komponen Halaman Aktif (Peta)
+            const mapArea = document.getElementById('active-map-area');
+            const mapEmpty = document.getElementById('active-empty-area');
+            
+            if (state.isBorrowing) {
+                // Di Profil
+                statusProfile.innerText = "Aktif";
+                statusProfile.className = "text-xs font-bold text-green-500";
+                
+                // Di Home
+                homeBadge.innerText = "Aktif";
+                homeBadge.className = "bg-green-100 text-green-600 text-[10px] px-3 py-1 rounded-full font-bold";
+                homeInactive.classList.add('hidden');
+                homeActive.classList.remove('hidden');
+                homeActive.classList.add('flex');
+                
+                // Di Halaman Aktif
+                mapArea.classList.remove('hidden');
+                mapArea.classList.add('flex');
+                mapEmpty.classList.add('hidden');
+                
+            } else {
+                // Di Profil
+                statusProfile.innerText = "Tidak Aktif";
+                statusProfile.className = "text-xs font-bold text-gray-400";
+                
+                // Di Home
+                homeBadge.innerText = "Tidak Aktif";
+                homeBadge.className = "bg-gray-600 text-white text-[10px] px-3 py-1 rounded-full font-semibold";
+                homeInactive.classList.remove('hidden');
+                homeActive.classList.add('hidden');
+                homeActive.classList.remove('flex');
+                
+                // Di Halaman Aktif
+                mapArea.classList.add('hidden');
+                mapArea.classList.remove('flex');
+                mapEmpty.classList.remove('hidden');
+            }
+        }
+
+        // --- FUNGSI NAVIGASI ---
+        function navigate(targetId) {
+            state.currentPage = targetId;
+
+            // Sembunyikan semua page
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            
+            // Tampilkan halaman yang dituju
+            const targetPage = document.getElementById(`page-${targetId}`);
+            if (targetPage) targetPage.classList.add('active');
+
+            // Tampilkan atau sembunyikan Header Biru Profil (HANYA di Home)
+            const header = document.getElementById('top-header');
+            if (targetId === 'home') {
+                header.classList.remove('hidden');
+            } else {
+                header.classList.add('hidden');
+            }
+
+            // Reset Error Message di Scan saat navigasi pergi
+            if(targetId !== 'scan') {
+                document.getElementById('scan-error-msg').classList.add('hidden');
+            }
+
+            // Highlight Bottom Nav (Warna konsisten di menu yang dituju)
+            document.querySelectorAll('.nav-btn i, .nav-btn span').forEach(el => {
+                el.classList.remove('text-uin-navy', 'text-[#1e3a8a]');
+                el.classList.add('text-gray-400');
+            });
+            
+            // Beri warna biru untuk menu yang aktif
+            if (targetId !== 'scan') {
+                const activeBtn = document.querySelector(`.nav-btn[data-target="${targetId}"]`);
+                if(activeBtn) {
+                    activeBtn.querySelector('i').classList.remove('text-gray-400');
+                    activeBtn.querySelector('i').classList.add('text-uin-navy');
+                    activeBtn.querySelector('span').classList.remove('text-gray-400');
+                    activeBtn.querySelector('span').classList.add('text-uin-navy');
+                }
+            }
+
+            // Visual feedback untuk tombol kuning QR 
+            const scanBtnBg = document.querySelector('button[onclick="navigate(\'scan\')"]');
+            const scanBtnIcon = scanBtnBg.querySelector('i');
+            
+            if (targetId === 'scan') {
+                // Saat Menu QR Aktif: Ubah Latar Belakang menjadi Biru Navy (Konsisten), icon jadi putih
+                scanBtnBg.classList.remove('bg-yellow-400', 'bg-yellow-300');
+                scanBtnBg.classList.add('bg-[#1e3a8a]');
+                scanBtnIcon.classList.remove('text-gray-900');
+                scanBtnIcon.classList.add('text-white');
+            } else {
+                // Saat Menu QR Tidak Aktif: Kembalikan warna asalnya (Tombol kuning, icon hitam)
+                scanBtnBg.classList.remove('bg-[#1e3a8a]');
+                scanBtnBg.classList.add('bg-yellow-400');
+                scanBtnIcon.classList.remove('text-white');
+                scanBtnIcon.classList.add('text-gray-900');
+            }
+        }
+
+        // --- FUNGSI SCAN & PEMINJAMAN ---
+        function handleScanButton() {
+            if (state.isBorrowing) {
+                // Tampilkan pesan error di bawah tombol scan
+                document.getElementById('scan-error-msg').classList.remove('hidden');
+            } else {
+                // Berhasil scan dummy, buka popup konfirmasi
+                document.getElementById('scan-error-msg').classList.add('hidden');
+                
+                // Reset Popup Modal state
+                document.getElementById('kode-kunci-text').classList.add('hidden');
+                document.getElementById('modal-actions-initial').classList.remove('hidden');
+                document.getElementById('modal-actions-initial').classList.add('flex');
+                document.getElementById('modal-actions-success').classList.add('hidden');
+                
+                showModal('modal-scan-confirm');
+            }
+        }
+
+        function processPinjam() {
+            // Tampilkan kode kunci
+            document.getElementById('kode-kunci-text').classList.remove('hidden');
+            
+            // Ubah tombol bawah menjadi "Kembali ke HomePage"
+            document.getElementById('modal-actions-initial').classList.remove('flex');
+            document.getElementById('modal-actions-initial').classList.add('hidden');
+            document.getElementById('modal-actions-success').classList.remove('hidden');
+        }
+
+        function finishPinjam() {
+            closeModal('modal-scan-confirm');
+            
+            // Set State Peminjaman
+            state.isBorrowing = true;
+            
+            // Set waktu menjadi 30 menit (30 * 60 detik = 1800 detik)
+            state.timeRemaining = 1800; 
+            
+            updateBorrowStatusUI();
+            renderHistory();
+            startTimer();
+            setupInteractiveMap(); // Jalankan Inisialisasi Peta (API atau Dummy Interaktif)
+            
+            navigate('home'); // Karena isBorrowing=true, ini akan membuka page-active
+        }
+
+        function startTimer() {
+            if(state.timerInterval) clearInterval(state.timerInterval);
+            
+            // Reset UI warning & Warna Timer
+            document.getElementById('expired-warning-home').classList.add('hidden');
+            document.getElementById('expired-warning-active').classList.add('hidden');
+            
+            const homeTimer = document.getElementById('home-active-timer');
+            const hugeTimer = document.getElementById('huge-active-timer');
+            
+            homeTimer.classList.remove('text-red-600');
+            homeTimer.classList.add('text-green-500');
+            hugeTimer.classList.remove('text-red-600');
+            hugeTimer.classList.add('text-green-500');
+
+            updateBorrowStatusUI();
+            updateTimerText();
+
+            state.timerInterval = setInterval(() => {
+                state.timeRemaining--;
+                updateTimerText();
+
+                if(state.timeRemaining <= 0) {
+                    clearInterval(state.timerInterval);
+                    handleTimerExpired();
+                }
+            }, 1000);
+        }
+
+        function updateTimerText() {
+            const h = Math.floor(state.timeRemaining / 3600);
+            const m = Math.floor((state.timeRemaining % 3600) / 60);
+            const s = state.timeRemaining % 60;
+            
+            const timeStr = `${h}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+            document.getElementById('home-active-timer').innerText = timeStr;
+            document.getElementById('huge-active-timer').innerText = timeStr;
+        }
+
+        function handleTimerExpired() {
+            // Sesuai Instruksi: jika peminjaman habis waktunya keterangan berubah menjadi TIDAK AKTIF latar merah
+            const homeBadge = document.getElementById('home-status-badge');
+            homeBadge.innerText = "TIDAK AKTIF";
+            homeBadge.className = "bg-red-500 text-white text-[10px] px-3 py-1 rounded-full font-bold";
+            
+            // Ubah warna timer jadi Merah
+            const homeTimer = document.getElementById('home-active-timer');
+            const hugeTimer = document.getElementById('huge-active-timer');
+            
+            homeTimer.classList.remove('text-green-500');
+            homeTimer.classList.add('text-red-600');
+            hugeTimer.classList.remove('text-green-500');
+            hugeTimer.classList.add('text-red-600');
+            
+            // Tampilkan tulisan bawah (segera kembalikan)
+            document.getElementById('expired-warning-home').classList.remove('hidden');
+            document.getElementById('expired-warning-active').classList.remove('hidden');
+            
+            // Di menu profil juga jadi Tidak Aktif Merah
+            const statusProfile = document.getElementById('profile-status');
+            statusProfile.innerText = "TIDAK AKTIF (Waktu Habis)";
+            statusProfile.className = "text-xs font-bold text-red-500";
+        }
+
+        // --- FUNGSI MODAL & LOGOUT ---
+        function showModal(modalId) {
+            const m = document.getElementById(modalId);
+            m.classList.add('active');
+            // Sedikit animasi scale up
+            setTimeout(() => {
+                m.children[0].classList.remove('scale-95');
+                m.children[0].classList.add('scale-100');
+            }, 10);
+        }
+
+        function closeModal(modalId) {
+            const m = document.getElementById(modalId);
+            m.children[0].classList.remove('scale-100');
+            m.children[0].classList.add('scale-95');
+            setTimeout(() => {
+                m.classList.remove('active');
+            }, 150);
+        }
+
+        function handleLogout() {
+            closeModal('modal-logout');
+            
+            // Reset Semua State
+            state.isBorrowing = false;
+            state.timeRemaining = 0;
+            if(state.timerInterval) clearInterval(state.timerInterval);
+            
+            // Reset Form Login
+            document.getElementById('login-form').reset();
+            
+            // Tampilkan Login, Sembunyikan App
+            document.getElementById('main-app').classList.add('hidden');
+            document.getElementById('main-app').classList.remove('flex');
+            document.getElementById('page-login').classList.add('active');
+        }
+
+        // FUNGSI KHUSUS UNTUK FORGOT PASSWORD
+        function handleSendReset() {
+            // Sembunyikan form, tampilkan pesan sukses
+            document.getElementById('forgot-form-view').classList.add('hidden');
+            document.getElementById('forgot-success-view').classList.remove('hidden');
+            document.getElementById('forgot-success-view').classList.add('flex');
+        }
+
+        function closeForgotModal() {
+            closeModal('modal-forgot-password');
+            // Kembalikan tampilan pop-up lupa password seperti semula saat ditutup
+            setTimeout(() => {
+                document.getElementById('forgot-form-view').classList.remove('hidden');
+                document.getElementById('forgot-success-view').classList.add('hidden');
+                document.getElementById('forgot-success-view').classList.remove('flex');
+                // Kosongkan input
+                document.querySelector('#forgot-form-view input').value = '';
+            }, 200); // Tunggu sampai animasi menutup selesai
+        }
+
+    </script>
+</body>
+</html>
